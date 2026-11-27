@@ -22,14 +22,11 @@ import {
   LoadingBar,
   SupportPromptGroup,
 } from "@cloudscape-design/chat-components";
-import { api, ApiError, errorFromResponse, isQueryable, SpaceSummary, Hyperspace } from "../api/client";
-import { getAccessToken, getUser } from "../auth";
+import { api, ApiError, isQueryable, SpaceSummary, Hyperspace } from "../api/client";
+import { getUser } from "../auth";
 import CopyButton from "../components/CopyButton";
 import CodeBlock, { languageFromPath } from "../components/CodeBlock";
 import "../styles/markdown.css";
-
-const API_BASE =
-  import.meta.env.VITE_API_URL || `${import.meta.env.BASE_URL.replace(/\/+$/, "")}/api`;
 
 /** Ensure markdown headings start on their own line (fixes streaming artifacts). */
 function fixMarkdown(text: string): string {
@@ -129,13 +126,13 @@ function conversationToMarkdown(
   agentMode: AgentMode,
 ): string {
   const title =
-    `# Agent Hopper conversation${agentMode === "impact_analysis" ? " — Impact Analysis" : ""}` +
+    `# Dev agent conversation${agentMode === "impact_analysis" ? " — Impact Analysis" : ""}` +
     (scopeLabel ? ` — ${scopeLabel}` : "");
   return [
     title,
     "",
     ...messages.flatMap((m) => [
-      `## ${m.role === "user" ? "You" : "Agent Hopper"}`,
+      `## ${m.role === "user" ? "You" : "Dev agent"}`,
       "",
       m.content.trim(),
       "",
@@ -391,6 +388,7 @@ export default function AgentChat() {
   const [streamingReasoning, setStreamingReasoning] = useState("");
   const [agentMode, setAgentMode] = useState<AgentMode>("chat");
   const [collapsedMessages, setCollapsedMessages] = useState<Set<number>>(new Set());
+  const [apiLine, setApiLine] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -402,6 +400,18 @@ export default function AgentChat() {
   useEffect(() => {
     api.listSpaces().then(setProjects).catch(() => {});
     api.listHyperspaces().then(setHyperspaces).catch(() => {});
+    api.getModelSettings().then((s) => {
+      const via = s.chat_via || s.provider;
+      if (via === "claude-code") {
+        setApiLine("Answers come from Claude Code on this machine.");
+      } else if (via === "anthropic") {
+        setApiLine(`Answers come from the Anthropic API${s.model ? ` (${s.model})` : ""}.`);
+      } else if (via === "openai") {
+        setApiLine(`Answers come from your API${s.model ? ` (${s.model})` : ""}.`);
+      } else {
+        setApiLine("Demo mode. Add an API key in Settings for model answers.");
+      }
+    }).catch(() => setApiLine(""));
   }, []);
 
   useEffect(() => {
@@ -512,33 +522,19 @@ export default function AgentChat() {
     abortRef.current = controller;
 
     try {
-      const body: Record<string, any> = {
-        message: trimmed,
-        // null = every space; the backend then skips the metadata filter
-        // instead of receiving thousands of enumerated space ids.
-        space_ids: allSpacesSelected ? null : activeSpaceIds,
-        mode: agentMode,
-      };
-      // Build history from existing UI messages (user + assistant text only)
+      // null = every space; the backend then skips the metadata filter
+      // instead of receiving thousands of enumerated space ids.
       const history = messages.map((m) => ({ role: m.role, content: m.content }));
-      if (history.length > 0) {
-        body.history = history;
-      }
 
-      const fetchHeaders: Record<string, string> = { "Content-Type": "application/json" };
-      const token = getAccessToken();
-      if (token) fetchHeaders["Authorization"] = `Bearer ${token}`;
-      const chatUser = getUser();
-      if (chatUser?.email) fetchHeaders["X-User-Identity"] = chatUser.email;
-
-      const res = await fetch(`${API_BASE}/agent/chat/stream`, {
-        method: "POST",
-        headers: fetchHeaders,
-        body: JSON.stringify(body),
-        signal: controller.signal,
-      });
-
-      if (!res.ok) throw await errorFromResponse(res);
+      const res = await api.agentChatStream(
+        {
+          message: trimmed,
+          space_ids: allSpacesSelected ? null : activeSpaceIds,
+          mode: agentMode,
+          ...(history.length > 0 ? { history } : {}),
+        },
+        controller.signal,
+      );
 
       const reader = res.body?.getReader();
       if (!reader) throw new Error("No response body");
@@ -657,7 +653,7 @@ export default function AgentChat() {
             ...prev,
             {
               role: "assistant",
-              content: fullText || "Agent completed without a response.",
+              content: fullText || "Dev agent finished without a response.",
               steps: steps.length > 0 ? [...steps] : undefined,
               reasoning: fullReasoning || undefined,
               timestamp: new Date(),
@@ -677,7 +673,7 @@ export default function AgentChat() {
           // authz-aware message names the blocked member spaces.
           setError(e.displayMessage);
         } else {
-          setError(e.message || "Agent request failed");
+          setError(e.message || "Dev agent request failed");
         }
       }
     } finally {
@@ -694,25 +690,31 @@ export default function AgentChat() {
   // ── Status text for the live region (announces streaming progress) ──
   const liveStatus = loading
     ? currentSteps.length > 0
-      ? `Agent is using tool ${currentSteps[currentSteps.length - 1].tool}.`
+      ? `Dev agent is using tool ${currentSteps[currentSteps.length - 1].tool}.`
       : streamingText
-        ? "Agent is generating a response."
+        ? "Dev agent is generating a response."
         : streamingReasoning
-          ? "Agent is thinking through the problem."
-          : "Agent is thinking."
+          ? "Dev agent is thinking through the problem."
+          : "Dev agent is thinking."
     : "";
 
   return (
     <SpaceBetween size="l">
       <Header
         variant="h1"
-        description="Ask questions about your codebase to Agent Hopper"
+        description="Pick the repositories, then ask in ordinary words. Dev agent calls the API and answers from that code."
       >
-        Agent Hopper
+        Dev agent
       </Header>
 
+      {apiLine && (
+        <StatusIndicator type={apiLine.startsWith("Demo") ? "info" : "success"}>
+          {apiLine}
+        </StatusIndicator>
+      )}
+
       <Container>
-        <FormField label="Scope to spaces and hyperspaces" description="Select one or more spaces or hyperspaces for the agent to analyze">
+        <FormField label="Where should the answer come from?" description="Pick repositories, or a group of repositories that belong together.">
           <Multiselect
             selectedOptions={selectedProject}
             onChange={({ detail }) => {
@@ -725,7 +727,7 @@ export default function AgentChat() {
               clearConversation();
             }}
             options={projectOptions}
-            placeholder="Choose spaces or hyperspaces to analyze"
+            placeholder="Choose repositories or a group"
             filteringType="auto"
           />
         </FormField>
@@ -750,7 +752,7 @@ export default function AgentChat() {
 
       {hasScope && (
         <Container>
-          <FormField label="Mode" description="Choose how Agent Hopper should respond">
+          <FormField label="Kind of answer" description="A conversation, or a look at what a change would affect.">
             <Tiles
               value={agentMode}
               onChange={({ detail }) => {
@@ -815,7 +817,7 @@ export default function AgentChat() {
                     <Box variant="h3">
                       {agentMode === "impact_analysis"
                         ? "Describe a defect, enhancement, or paste a GitHub issue URL"
-                        : "Ask Agent Hopper about your codebase"}
+                        : "Ask Dev agent about your codebase"}
                     </Box>
                     <Box variant="p" color="text-body-secondary">
                       Need a starting point? Pick one of these prompts:
@@ -860,7 +862,7 @@ export default function AgentChat() {
 
                     <ChatBubble
                       type={isUser ? "outgoing" : "incoming"}
-                      ariaLabel={`${isUser ? "You" : "Agent Hopper"} at ${ts}`}
+                      ariaLabel={`${isUser ? "You" : "Dev agent"} at ${ts}`}
                       avatar={
                         isUser ? (
                           <Avatar
@@ -872,8 +874,8 @@ export default function AgentChat() {
                           <Avatar
                             color="gen-ai"
                             iconName="gen-ai"
-                            ariaLabel="Agent Hopper"
-                            tooltipText="Agent Hopper"
+                            ariaLabel="Dev agent"
+                            tooltipText="Dev agent"
                           />
                         )
                       }
@@ -941,14 +943,14 @@ export default function AgentChat() {
 
                   <ChatBubble
                     type="incoming"
-                    ariaLabel="Agent Hopper is responding"
+                    ariaLabel="Dev agent is responding"
                     showLoadingBar={!streamingText}
                     avatar={
                       <Avatar
                         color="gen-ai"
                         iconName="gen-ai"
-                        ariaLabel="Agent Hopper"
-                        tooltipText="Agent Hopper"
+                        ariaLabel="Dev agent"
+                        tooltipText="Dev agent"
                         loading={!streamingText}
                       />
                     }

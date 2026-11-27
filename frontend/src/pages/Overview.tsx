@@ -1,7 +1,5 @@
-import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import SegmentedControl from "@cloudscape-design/components/segmented-control";
 import Box from "@cloudscape-design/components/box";
 import Button from "@cloudscape-design/components/button";
 import ColumnLayout from "@cloudscape-design/components/column-layout";
@@ -10,10 +8,8 @@ import Header from "@cloudscape-design/components/header";
 import SpaceBetween from "@cloudscape-design/components/space-between";
 import StatusIndicator from "@cloudscape-design/components/status-indicator";
 import Spinner from "@cloudscape-design/components/spinner";
-import BreadcrumbGroup from "@cloudscape-design/components/breadcrumb-group";
-import { api } from "../api/client";
-import TreemapChart from "../components/TreemapChart";
-import SpaceScatter from "../components/SpaceScatter";
+import { api, SpaceSummary } from "../api/client";
+import CodeJourney from "../components/CodeJourney";
 import LanguagePills from "../components/LanguagePills";
 
 function MetricCard({ title, value, description }: { title: string; value: string | number; description?: React.ReactNode }) {
@@ -26,11 +22,16 @@ function MetricCard({ title, value, description }: { title: string; value: strin
   );
 }
 
+function statusWord(status?: string): string {
+  if (status === "READY") return "Ready";
+  if (status === "FAILED" || status === "REFRESH_FAILED") return "Failed";
+  if (!status) return "";
+  return "Working";
+}
+
 export default function Overview() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [view, setView] = useState<"treemap" | "scatter">("treemap");
-
   const { data: metrics, isLoading: metricsLoading, error: metricsError } = useQuery({
     queryKey: ["globalMetrics"],
     queryFn: () => api.getGlobalMetrics(),
@@ -62,103 +63,110 @@ export default function Overview() {
   }
 
   if (error) {
-    return (
-      <SpaceBetween size="l">
-        <BreadcrumbGroup items={[{ text: "CodeKB", href: "/" }, { text: "Overview", href: "/" }]} />
-        <StatusIndicator type="error">Failed to load: {error}</StatusIndicator>
-      </SpaceBetween>
-    );
+    return <StatusIndicator type="error">Could not load the home page: {error}</StatusIndicator>;
   }
 
   const m = metrics!;
-
-  // Empty state
-  if (m.total_spaces === 0) {
-    return (
-      <SpaceBetween size="l">
-        <BreadcrumbGroup items={[{ text: "CodeKB", href: "/" }, { text: "Overview", href: "/" }]} />
-        <Header variant="h1" description="Aggregate metrics and space visualization"
-          actions={<Button variant="primary" onClick={() => navigate("/create")}>New space</Button>}>
-          Overview
-        </Header>
-        <Box textAlign="center" padding={{ vertical: "xxxl" }}>
-          <SpaceBetween size="s" alignItems="center">
-            <Box variant="h2" color="text-body-secondary">No spaces yet</Box>
-            <Box variant="p" color="text-body-secondary">Create your first space to start building your knowledge base.</Box>
-            <Button variant="primary" onClick={() => navigate("/create")}>Create a space</Button>
-          </SpaceBetween>
-        </Box>
-      </SpaceBetween>
-    );
-  }
-
-  // Status summary
-  const statusItems: { label: string; count: number; color: string }[] = [
-    { label: "Ready", count: m.ready_spaces, color: "#1d8102" },
-    { label: "Analyzing", count: m.in_progress_spaces, color: "#0972d3" },
-    { label: "Failed", count: m.failed_spaces, color: "#d91515" },
-  ].filter((s) => s.count > 0);
+  const shownSpaces = [...spaces].sort((a, b) => (b.component_count ?? 0) - (a.component_count ?? 0)).slice(0, 6);
 
   return (
     <SpaceBetween size="l">
-      <BreadcrumbGroup items={[{ text: "CodeKB", href: "/" }, { text: "Overview", href: "/" }]} />
-
-      <Header variant="h1" description="Only the spaces and hyperspaces you can access."
+      <Header
+        variant="h1"
+        description="Add a repository, ask a question about it, or describe a change for Claude Code to make."
         actions={
           <SpaceBetween direction="horizontal" size="xs">
             <Button iconName="refresh" onClick={refresh} />
-            <Button variant="primary" onClick={() => navigate("/create")}>New space</Button>
+            <Button variant="primary" onClick={() => navigate("/create")}>Add a repository</Button>
           </SpaceBetween>
-        }>
-        Overview
+        }
+      >
+        Home
       </Header>
 
-      <div>
-        <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 8 }}>
-          <SegmentedControl
-            selectedId={view}
-            onChange={({ detail }) => setView(detail.selectedId as "treemap" | "scatter")}
-            options={[
-              { text: "Treemap", id: "treemap" },
-              { text: "Scatter", id: "scatter" },
-            ]}
-          />
-        </div>
-        {view === "treemap" && <TreemapChart spaces={spaces} hyperspaces={hyperspaces} />}
-        {view === "scatter" && <SpaceScatter spaces={spaces} />}
+      <div className="riaf-actions">
+        {([
+          ["/create", "01", "Add a repository", "Give a Git address or a zip. RIAF reads the code and gets it ready to search.", "#007bc0"],
+          ["/agent", "02", "Dev agent", "Ask a question in ordinary words. Dev agent calls the API and answers from the repositories you pick.", "#6d28d9"],
+          ["/build", "03", "Build a change", "Describe what should change. RIAF writes the prompt, and Claude Code can apply it.", "#0f766e"],
+          ["/hyperspaces", "04", "Group repositories", "A group is repositories that belong to one system. Search and chat can then cover all of them.", "#b45309"],
+        ] as const).map(([href, index, title, text, mark]) => (
+          <button key={href} type="button" className="riaf-action" style={{ ["--mark" as string]: mark }} onClick={() => navigate(href)}>
+            <span className="riaf-mark" aria-hidden="true">{index}</span>
+            <strong>{title}</strong>
+            <span>{text}</span>
+            <span className="riaf-go">Open</span>
+          </button>
+        ))}
       </div>
+
+      <Container
+        header={
+          <Header variant="h2" counter={`(${spaces.length})`} actions={<Button onClick={() => navigate("/spaces")}>See all</Button>}>
+            Repositories
+          </Header>
+        }
+      >
+        {spaces.length === 0 ? (
+          <Box color="text-body-secondary">None yet. Add a repository to start.</Box>
+        ) : (
+          <div className="riaf-rows">
+            {shownSpaces.map((space: SpaceSummary) => (
+              <button key={space.space_id} type="button" className="riaf-row" onClick={() => navigate(`/spaces/${space.space_id}`)}>
+                <span>
+                  <strong>{space.space_name || space.space_id}</strong>
+                  <br />
+                  <small>{[space.languages?.join(", "), space.component_count ? `${space.component_count} parts` : ""].filter(Boolean).join(" · ") || "Indexed code"}</small>
+                </span>
+                <small className={`riaf-pill is-${space.status === "READY" ? "ready" : space.status === "FAILED" || space.status === "REFRESH_FAILED" ? "failed" : "working"}`}>{statusWord(space.status)}</small>
+              </button>
+            ))}
+          </div>
+        )}
+      </Container>
 
       <Container
         header={
           <Header
             variant="h2"
-            description="Totals across every space in the system, including ones you can't access."
+            counter={`(${hyperspaces.length})`}
+            description="A group is only a name for repositories that belong together, such as a checkout service and the shop it talks to. It is not a separate copy of the code."
+            actions={<Button onClick={() => navigate(hyperspaces.length ? "/hyperspaces" : "/hyperspaces/new")}>{hyperspaces.length ? "See groups" : "Create a group"}</Button>}
           >
-            Global metrics
+            Groups
           </Header>
         }
       >
-        <SpaceBetween size="m">
-          <ColumnLayout columns={5} variant="text-grid">
-            <MetricCard title="Total spaces" value={m.total_spaces} />
-            <MetricCard title="Total components" value={m.total_components} description="Functions, classes, methods" />
-            <MetricCard title="Total vectors" value={m.total_vectors} description="Embeddings in S3 Vectors" />
-            <MetricCard title="Lines of code" value={m.total_lines_of_code} />
-            <MetricCard title="Languages" value={m.language_count} description={m.languages.length > 0 ? <LanguagePills languages={m.languages} marginTop={4} /> : "None detected"} />
-          </ColumnLayout>
-          {statusItems.length > 0 && (
-            <div style={{ display: "flex", alignItems: "center", gap: 16, paddingTop: 4 }}>
-              <Box variant="awsui-key-label">Space health</Box>
-              {statusItems.map((s) => (
-                <span key={s.label} style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 14, fontWeight: 500 }}>
-                  <span style={{ width: 10, height: 10, borderRadius: "50%", backgroundColor: s.color, display: "inline-block" }} />
-                  {s.count} {s.label}
+        {hyperspaces.length === 0 ? (
+          <Box color="text-body-secondary">No groups yet. Create one when a question or a change spans more than one repository.</Box>
+        ) : (
+          <div className="riaf-rows">
+            {hyperspaces.slice(0, 5).map((group) => (
+              <button key={group.hyperspace_id} type="button" className="riaf-row" onClick={() => navigate(`/hyperspaces/${group.hyperspace_id}`)}>
+                <span>
+                  <strong>{group.name}</strong>
+                  <br />
+                  <small>{group.space_ids.length} repositor{group.space_ids.length === 1 ? "y" : "ies"}</small>
                 </span>
-              ))}
-            </div>
-          )}
-        </SpaceBetween>
+              </button>
+            ))}
+          </div>
+        )}
       </Container>
+
+      {m.total_spaces > 0 && (
+        <Container header={<Header variant="h2" description="The path follows the repository you added. Pause it, or switch to another path in that code.">How this code moves</Header>}>
+          <SpaceBetween size="m">
+            <CodeJourney spaces={spaces} />
+            <ColumnLayout columns={4} variant="text-grid">
+              <MetricCard title="Repositories" value={m.total_spaces} />
+              <MetricCard title="Parts of the code" value={m.total_components} description="Functions, classes, and methods" />
+              <MetricCard title="Lines of code" value={m.total_lines_of_code} />
+              <MetricCard title="Languages" value={m.language_count} description={m.languages.length > 0 ? <LanguagePills languages={m.languages} marginTop={4} /> : "None yet"} />
+            </ColumnLayout>
+          </SpaceBetween>
+        </Container>
+      )}
     </SpaceBetween>
   );
 }

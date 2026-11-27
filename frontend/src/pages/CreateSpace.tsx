@@ -41,8 +41,8 @@ const LANGUAGE_OPTIONS = [
   { label: "Terraform only", value: "terraform" },
 ];
 
-// Languages CodeKB can currently analyze are shown as colored pills so the
-// names stand out, helping users avoid pointing CodeKB at an unsupported
+// Languages RIAF_v2 can currently analyze are shown as colored pills so the
+// names stand out, helping users avoid pointing RIAF_v2 at an unsupported
 // codebase. The list itself lives in LanguagePills alongside the colors.
 
 // Renders the supported languages as colored pills, consistent with the
@@ -545,9 +545,9 @@ export default function CreateSpace() {
     <SpaceBetween size="l">
       <BreadcrumbGroup
         items={[
-          { text: "CodeKB", href: "/" },
-          { text: "Spaces", href: "/spaces" },
-          { text: "New space", href: "/create" },
+          { text: "RIAF_v2", href: "/" },
+          { text: "Repositories", href: "/spaces" },
+          { text: "Add", href: "/create" },
         ]}
         onFollow={(e) => {
           e.preventDefault();
@@ -630,9 +630,9 @@ export default function CreateSpace() {
         header={
           <Header
             variant="h1"
-            description="A CodeKB space is a self-contained knowledge base built from source code. Provide a Git repository URL or upload a zip of your source directory."
+            description="A repository here is one codebase. Give a Git address, or upload a zip of the source. RIAF reads it so you can search it, ask questions, and build changes."
           >
-            New space
+            Add a repository
           </Header>
         }
         actions={
@@ -650,7 +650,7 @@ export default function CreateSpace() {
           {/* Source type selector */}
           <Container
             header={
-              <Header variant="h2" description="Choose where CodeKB should read your source code from.">
+              <Header variant="h2" description="Choose where RIAF_v2 should read your source code from.">
                 Source
               </Header>
             }
@@ -665,7 +665,7 @@ export default function CreateSpace() {
                   {
                     value: "git",
                     label: "Git repository",
-                    description: "Clone from a Git URL accessible by CodeKB",
+                    description: "Clone from a Git URL accessible by RIAF_v2",
                   },
                   {
                     value: "upload",
@@ -682,7 +682,7 @@ export default function CreateSpace() {
                 <SpaceBetween size="l">
                   {gitAnalysisDisabled && (
                     <Alert type="warning" header="Repository analysis by URL is disabled">
-                      No Git hosts are configured on this instance, so CodeKB can't
+                      No Git hosts are configured on this instance, so RIAF_v2 can't
                       clone from a URL. You can still upload a zip of your source
                       (choose "Upload zip" above). To enable URL analysis, an
                       administrator must set the allowed Git hosts.
@@ -691,7 +691,7 @@ export default function CreateSpace() {
 
                   {connectionsEnabled && hasConnections === false && (
                     <Alert type="warning" header="Only public repositories can be indexed">
-                      You haven't connected any git credentials, so CodeKB can only clone
+                      You haven't connected any git credentials, so RIAF_v2 can only clone
                       public repositories. To index a private repository, add a token on
                       the{" "}
                       <Link onFollow={(e) => { e.preventDefault(); navigate("/git-creds"); }}>
@@ -704,7 +704,7 @@ export default function CreateSpace() {
 
                   <Alert type="info">
                     <SpaceBetween size="xs">
-                      <span>CodeKB can analyze these languages:</span>
+                      <span>RIAF_v2 can analyze these languages:</span>
                       <SupportedLanguageBadges />
                       <span>
                         Files in other languages are skipped. If none of the
@@ -743,7 +743,7 @@ export default function CreateSpace() {
                           <>
                             The full clone URL of the repository, ending in
                             <Box variant="code" display="inline"> .git</Box>.
-                            CodeKB must be able to reach it — public repos work
+                            RIAF_v2 must be able to reach it — public repos work
                             out of the box; private repos need credentials
                             configured on the service. Branches load
                             automatically once you enter a valid URL.
@@ -755,7 +755,7 @@ export default function CreateSpace() {
                     constraintText={
                       allowedHosts && allowedHosts.length > 0
                         ? `Git hosts allowed: ${allowedHosts.join(", ")}. A local folder such as /Users/me/code/my-repo also works if it is a Git repository.`
-                        : "Example: https://github.com/org/repo.git — must be reachable from the CodeKB service"
+                        : "Example: https://github.com/org/repo.git — must be reachable from the RIAF_v2 service"
                     }
                     errorText={
                       gitUrlHasCredentials
@@ -823,7 +823,7 @@ export default function CreateSpace() {
                 <SpaceBetween size="l">
                   <Alert type="info">
                     <SpaceBetween size="xs">
-                      <span>CodeKB can analyze these languages:</span>
+                      <span>RIAF_v2 can analyze these languages:</span>
                       <SupportedLanguageBadges />
                       <span>
                         Files in other languages are skipped. If none of the
@@ -854,7 +854,7 @@ export default function CreateSpace() {
                     label={
                       <LabelWithInfo
                         label="Source zip file"
-                        info="Zip the source directory itself (not a folder containing unrelated files). CodeKB scans the extracted contents for supported source files. Build artifacts, dependencies, and binaries are ignored."
+                        info="Zip the source directory itself (not a folder containing unrelated files). RIAF_v2 scans the extracted contents for supported source files. Build artifacts, dependencies, and binaries are ignored."
                       />
                     }
                     description="Zip your source code directory and upload it here"
@@ -899,7 +899,7 @@ export default function CreateSpace() {
 
           <Container
             header={
-              <Header variant="h2" description="Choose how much AI enrichment CodeKB should do after parsing.">
+              <Header variant="h2" description="Choose how much AI enrichment RIAF_v2 should do after parsing.">
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
                   <span>Analysis options</span>
                   <Badge color="blue">Experimental</Badge>

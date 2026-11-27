@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Start CodeKB Local on http://localhost:8000 (this machine only).
+# Start RIAF_v2 (the local CodeKB build) on http://localhost:8000 (this machine only).
 #
 #   1. Creates .env from .env.local.example on first run (demo mode).
 #   2. Installs the backend's Python packages with uv.
@@ -45,5 +45,5 @@ fi
 
 export CODEKB_DOTENV="$ROOT/.env"
 export CODEKB_LOCAL_MODE="${CODEKB_LOCAL_MODE:-true}"
-echo "CodeKB Local is starting on http://localhost:$PORT"
+echo "RIAF_v2 is starting on http://localhost:$PORT"
 exec uv run uvicorn src.api.app:app --host 127.0.0.1 --port "$PORT"

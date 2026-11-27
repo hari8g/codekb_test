@@ -13,6 +13,7 @@ import Badge from "@cloudscape-design/components/badge";
 import Table from "@cloudscape-design/components/table";
 import { api, AppConfig, LocalStatus, StartupCheckStatus } from "../api/client";
 import { WORKLOAD_LABELS } from "../components/TokenUsageColumns";
+import ModelSettings from "../components/ModelSettings";
 
 
 type ModelField = "model_id" | "thinking" | "effort";
@@ -134,8 +135,9 @@ export default function Settings() {
   const [loading, setLoading] = useState(true);
   const [local, setLocal] = useState<LocalStatus | null>(null);
 
-  const load = () => {
-    setLoading(true);
+  const load = (quiet = false) => {
+    // quiet: refresh the figures without replacing the page with a spinner.
+    if (!quiet) setLoading(true);
     api.getLocalStatus().then(setLocal).catch(() => setLocal(null));
     api.getConfig()
       .then(setConfig)
@@ -201,11 +203,11 @@ export default function Settings() {
   return (
     <SpaceBetween size="l">
       <BreadcrumbGroup
-        items={[{ text: "CodeKB", href: "/" }, { text: "Settings", href: "/settings" }]}
+        items={[{ text: "RIAF_v2", href: "/" }, { text: "Settings", href: "/settings" }]}
         onFollow={(e) => { e.preventDefault(); navigate(e.detail.href); }}
       />
 
-      <Header variant="h1" description="Manage CodeKB infrastructure and configuration">
+      <Header variant="h1" description="Manage RIAF_v2 infrastructure and configuration">
         Settings
       </Header>
 
@@ -221,17 +223,23 @@ export default function Settings() {
           }
         >
           <SpaceBetween size="s">
-            {local.llm_provider === "demo" && (
+            {local.llm_provider === "demo" && local.chat_via === "claude-code" && (
+              <Alert type="info">
+                Dev agent answers through Claude Code on this machine. Descriptions and search
+                still use the built-in placeholders until you add an API key below.
+              </Alert>
+            )}
+            {local.llm_provider === "demo" && local.chat_via !== "claude-code" && (
               <Alert type="info">
                 Demo mode is on. Descriptions and chat answers are literal placeholders, and
-                search matches on shared words only. Set CODEKB_LLM_PROVIDER to anthropic or
-                openai in your .env file and restart to use a real model.
+                search matches on shared words only. Choose a provider and add your API key
+                under AI model and API key below.
               </Alert>
             )}
             {local.llm_provider !== "demo" && local.embedding_provider === "lexical" && (
               <Alert type="warning">
-                Search uses built-in word matching, not meaning. Set CODEKB_EMBEDDING_PROVIDER
-                to openai with an embeddings model on your gateway for semantic search.
+                Search uses built-in word matching, not meaning. Choose a gateway embeddings
+                model under AI model and API key below for search by meaning.
               </Alert>
             )}
             <ColumnLayout columns={3} variant="text-grid">
@@ -278,6 +286,8 @@ export default function Settings() {
         </Container>
       )}
 
+      {isLocal && <ModelSettings onChanged={() => load(true)} />}
+
       {/* Infrastructure status (read-only — provisioned via CDK or setup_aws.sh) */}
       <Container
         header={
@@ -286,7 +296,7 @@ export default function Settings() {
             description={
               isLocal
                 ? "The local file storage, vector store and key file that stand in for AWS services"
-                : "The S3 buckets, vector index and embeddings model CodeKB uses in your AWS account"
+                : "The S3 buckets, vector index and embeddings model RIAF_v2 uses in your AWS account"
             }
           >
             Infrastructure
@@ -365,7 +375,7 @@ export default function Settings() {
             <Box variant="small" color="text-body-secondary">
               When thinking isn't set, Claude 5.x models think by default. Grey values
               come from Default for all workloads, or aren't sent. Change any value with
-              the environment variables under its row; changes take effect when CodeKB
+              the environment variables under its row; changes take effect when RIAF_v2
               restarts.
             </Box>
           </SpaceBetween>

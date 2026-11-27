@@ -23,7 +23,7 @@ import { api, SpaceSummary } from "../api/client";
 type Row = Record<string, any>;
 
 const MODE_TEXT: Record<string, string> = {
-  off: "Off: CodeKB's fixed rules only. Nothing is computed here.",
+  off: "Off: the fixed rules only. Nothing is computed here.",
   observe:
     "Observe: the fixed rules still decide. Calibrated decisions are worked out and logged next to them, so you can compare without changing anything.",
   on: "On: calibrated decisions take effect. They choose which functions the cost saver skips, the order of search results, and the extra edges shown in dependency reports.",
@@ -239,16 +239,16 @@ export default function Calibrated() {
     <SpaceBetween size="l">
       <Header
         variant="h1"
-        description="CodeKB decides with fixed rules: skip this function, drop this call, return these results. This layer makes the same decisions as probabilities, logs them, and checks them against the repository's Git history."
+        description="Some choices, such as which function to describe, are normally a fixed rule. Here you can see the same choice as a probability and check it against the repository's history. Leave this alone unless you want to inspect those choices."
       >
-        Calibrated layer
+        Decision checks
       </Header>
 
       {error && <Alert type="error" dismissible onDismiss={() => setError(null)}>{error}</Alert>}
 
       <Container>
         <ColumnLayout columns={2}>
-          <FormField label="Space" description="Only spaces that are ready are listed.">
+          <FormField label="Repository" description="Only repositories that are ready are listed.">
             <Select
               selectedOption={spaceId ? { value: spaceId, label: spaces.find((s) => s.space_id === spaceId)?.space_name ?? spaceId } : null}
               options={spaces.map((s) => ({ value: s.space_id, label: s.space_name ?? s.space_id, description: s.space_id }))}
@@ -296,7 +296,7 @@ export default function Calibrated() {
                 content: (
                   <Container header={
                     <Header variant="h2" actions={<Toggle checked={onlyDiffs} onChange={({ detail }) => setOnlyDiffs(detail.checked)}>Only where the two disagree</Toggle>}
-                      description="For each function: CodeKB's points and tier, next to the probability that a developer task will need it. Only functions at 20% or below are skipped; uncertain ones are kept.">
+                      description="For each function: the fixed points and tier, next to the probability that a developer task will need it. Only functions at 20% or below are skipped; uncertain ones are kept.">
                       Is this function worth describing?
                     </Header>}>
                     <Paged items={shownRelevance} columns={relevanceColumns} empty="No functions." />
@@ -306,7 +306,7 @@ export default function Calibrated() {
               {
                 id: "edges", label: `Call edges (${edges.length})`,
                 content: (
-                  <Container header={<Header variant="h2" description="Calls CodeKB could not resolve and dropped are listed here with a confidence, along with resolved calls that look wrong. These confidences are a stated prior and are not yet checked against outcomes.">Does this call reach that function?</Header>}>
+                  <Container header={<Header variant="h2" description="Calls the analyzer could not resolve and dropped are listed here with a confidence, along with resolved calls that look wrong. These confidences are a stated prior and are not yet checked against outcomes.">Does this call reach that function?</Header>}>
                     <Paged items={edges} columns={edgeColumns} empty="No probable or doubtful edges in this space." />
                   </Container>
                 ),
@@ -380,7 +380,7 @@ export default function Calibrated() {
                             <>
                               <Box variant="h4">Of the functions each rule would skip, how many were changed afterwards?</Box>
                               <Table variant="embedded" items={[
-                                { rule: "CodeKB's fixed rule (score below 25)", ...audit.fixed_rule },
+                                { rule: "Fixed rule (score below 25)", ...audit.fixed_rule },
                                 { rule: "Calibrated, before fitting (prior)", ...audit.prior },
                                 { rule: "Calibrated, after fitting", ...audit.chosen },
                               ]} columnDefinitions={[

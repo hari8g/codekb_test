@@ -775,7 +775,7 @@ export default function SpaceDetail() {
   const byType = stats.components_by_type || {};
   const byLang = stats.components_by_language || {};
   const languages = Object.keys(byLang);
-  // Files CodeKB skipped because their language isn't supported yet (e.g.
+  // Files RIAF_v2 skipped because their language isn't supported yet (e.g.
   // Swift). Stored as { language: count } in the space statistics.
   const skippedByLang: Record<string, number> = stats.skipped_files || {};
   const skippedLangs = Object.keys(skippedByLang).sort(
@@ -1024,7 +1024,7 @@ export default function SpaceDetail() {
             <SpaceBetween size="l">
               {skippedCount > 0 && (
                 <Alert type="info" header="Some files weren't analyzed">
-                  CodeKB skipped {skippedCount} file{skippedCount === 1 ? "" : "s"} written
+                  RIAF_v2 skipped {skippedCount} file{skippedCount === 1 ? "" : "s"} written
                   in languages it doesn't support yet: {skippedSummary}. Everything in a
                   supported language was analyzed normally.
                 </Alert>
@@ -1465,8 +1465,8 @@ export default function SpaceDetail() {
 function Breadcrumbs({ spaceId, navigate }: { spaceId: string; navigate: ReturnType<typeof useNavigate> }) {
   return (
     <BreadcrumbGroup items={[
-      { text: "CodeKB", href: "/" },
-      { text: "Spaces", href: "/" },
+      { text: "RIAF_v2", href: "/" },
+      { text: "Repositories", href: "/spaces" },
       { text: spaceId, href: `/spaces/${spaceId}` },
     ]} onFollow={(e) => { e.preventDefault(); navigate(e.detail.href); }} />
   );

@@ -91,10 +91,23 @@ _LOCAL_ENV_DEFAULTS = {
 }
 
 
-def apply_local_env_defaults() -> None:
-    """Fill in the settings a local instance needs. Call before config loads."""
+def apply_local_env_defaults(include_saved: bool = True) -> None:
+    """Fill in the settings a local instance needs. Call before config loads.
+
+    Settings saved from the console's Settings page are applied first and
+    override .env; everything else is filled in only where nothing is set.
+    """
     if not is_local():
         return
+    if include_saved:
+        try:
+            from .model_settings import apply_saved
+
+            apply_saved()
+        except Exception as e:  # a bad settings file must not stop the app starting
+            import logging
+
+            logging.getLogger(__name__).warning(f"Saved model settings ignored: {e}")
     for key, value in _LOCAL_ENV_DEFAULTS.items():
         os.environ.setdefault(key, value)
     # One friendly name for the model: CODEKB_LLM_MODEL feeds the upstream setting.
@@ -103,8 +116,11 @@ def apply_local_env_defaults() -> None:
         os.environ.setdefault("CODEKB_BEDROCK_MODEL_ID", model)
     elif llm_provider() == "demo":
         os.environ.setdefault("CODEKB_BEDROCK_MODEL_ID", "demo-model")
-    if llm_provider() == "demo":
-        os.environ.setdefault("CODEKB_LLM_STARTUP_CHECK", "false")
+    elif llm_provider() == "anthropic":
+        os.environ.setdefault("CODEKB_BEDROCK_MODEL_ID", "claude-sonnet-5-5")
+    # The model can be changed from the console while the app runs, so a check
+    # made once at startup would mislead. Settings has a "Test connection" button.
+    os.environ.setdefault("CODEKB_LLM_STARTUP_CHECK", "false")
 
 
 def aws_client(service: str, **kwargs: Any) -> Any:

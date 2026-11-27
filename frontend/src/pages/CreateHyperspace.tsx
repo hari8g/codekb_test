@@ -106,7 +106,7 @@ export default function CreateHyperspace() {
       setFlash([
         {
           type: "error",
-          content: e.message || "Failed to create hyperspace",
+          content: e.message || "Could not create the group",
           dismissible: true,
           onDismiss: () => setFlash([]),
         },
@@ -138,9 +138,9 @@ export default function CreateHyperspace() {
     <SpaceBetween size="l">
       <BreadcrumbGroup
         items={[
-          { text: "CodeKB", href: "/" },
-          { text: "Hyperspaces", href: "/hyperspaces" },
-          { text: "Create", href: "/hyperspaces/new" },
+          { text: "RIAF_v2", href: "/" },
+          { text: "Groups", href: "/hyperspaces" },
+          { text: "New group", href: "/hyperspaces/new" },
         ]}
         onFollow={(e) => {
           e.preventDefault();
@@ -151,8 +151,8 @@ export default function CreateHyperspace() {
 
       <Form
         header={
-          <Header variant="h1" description="Group 1 or more spaces together for cross-project analysis">
-            Create hyperspace
+          <Header variant="h1" description="Pick the repositories that belong to one system. The group is only a name for them. Each repository stays as it is.">
+            Create a group
           </Header>
         }
         actions={
@@ -168,7 +168,7 @@ export default function CreateHyperspace() {
       >
         <SpaceBetween size="l">
           <Container header={<Header variant="h2">Details</Header>}>
-            <FormField label="Name" description="A descriptive name for this hyperspace">
+            <FormField label="Name" description="A name people will recognise, such as Checkout or Shop.">
               <Input
                 value={name}
                 onChange={({ detail }) => setName(detail.value)}
@@ -187,13 +187,13 @@ export default function CreateHyperspace() {
             variant="container"
             empty={
               <Box textAlign="center" padding="m" color="inherit">
-                No spaces selected yet. Select one or more below and choose <b>Add selected</b>.
+                None chosen yet. Select one or more below and choose <b>Add selected</b>.
               </Box>
             }
             header={
               <Header
                 counter={`(${selectedSpaces.length})`}
-                description="Spaces that will be grouped into this hyperspace (at least one)"
+                description="Repositories in this group. At least one."
                 actions={
                   <Button
                     disabled={selSelection.length === 0}
@@ -203,13 +203,13 @@ export default function CreateHyperspace() {
                   </Button>
                 }
               >
-                Selected spaces
+                In this group
               </Header>
             }
             filter={
               <TextFilter
                 filteringText={selFilter}
-                filteringPlaceholder="Find selected spaces"
+                filteringPlaceholder="Find one you already chose"
                 onChange={({ detail }) => {
                   setSelFilter(detail.filteringText);
                   setSelPage(1);
@@ -250,28 +250,28 @@ export default function CreateHyperspace() {
             empty={
               <Box textAlign="center" padding="m" color="inherit">
                 {showMySpaces
-                  ? 'None of your indexed spaces are available to add. Toggle off "My spaces" to add spaces created by others.'
-                  : "No other indexed spaces available to add."}
+                  ? "None of your repositories are left to add. Turn off “Only mine” to see repositories added by someone else."
+                  : "No other repositories are ready to add."}
               </Box>
             }
             header={
               <Header
                 counter={`(${availableSpaces.length})`}
-                description="Indexed spaces not yet selected"
+                description="Ready repositories you have not added yet"
                 actions={
                   <Button disabled={addSelection.length === 0} onClick={() => addSpaces(addSelection)}>
                     Add selected
                   </Button>
                 }
               >
-                Available spaces
+                Repositories you can add
               </Header>
             }
             filter={
               <SpaceBetween direction="horizontal" size="xs" alignItems="center">
                 <TextFilter
                   filteringText={addFilter}
-                  filteringPlaceholder="Find spaces to add"
+                  filteringPlaceholder="Find a repository"
                   onChange={({ detail }) => {
                     setAddFilter(detail.filteringText);
                     setAddPage(1);
@@ -284,7 +284,7 @@ export default function CreateHyperspace() {
                     setAddPage(1);
                   }}
                 >
-                  My spaces
+                  Only mine
                 </Toggle>
               </SpaceBetween>
             }

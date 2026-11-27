@@ -34,7 +34,7 @@ export function languageColor(lang: string): string {
   return LANG_COLORS[normalizeLang(lang)] || "#687078";
 }
 
-// The languages CodeKB can analyze, as display names. This is the single
+// The languages RIAF_v2 can analyze, as display names. This is the single
 // frontend source of truth — the Create space form and the Documentation page
 // both render from it, so they cannot drift apart.
 //

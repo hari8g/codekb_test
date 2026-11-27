@@ -14,7 +14,7 @@ export const WORKLOAD_LABELS: Record<string, string> = {
   summarization: "Function descriptions",
   business_context: "Business vocabulary",
   overview: "Space and Hyperspace overviews",
-  chat: "Agent Hopper chat",
+  chat: "Dev agent chat",
 };
 
 /** One table row's worth of an operation: one workload, or the whole legacy record. */
@@ -121,7 +121,7 @@ export function SettingCell({ value, noCalls }: { value?: string | null; noCalls
   if (noCalls) return null;
   if (value === undefined) {
     return (
-      <span title="Recorded before CodeKB tracked this setting">
+      <span title="Recorded before RIAF_v2 tracked this setting">
         <Box color="text-status-inactive">—</Box>
       </span>
     );

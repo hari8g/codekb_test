@@ -8,12 +8,15 @@ Switch CODEKB_LLM_PROVIDER to a real model to judge description quality.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 import uuid
 from typing import Any, AsyncIterable
 
 from strands.models.model import Model
+
+from .claude_code import answer as claude_code_answer
 
 _NODE = re.compile(r"^\s*(.+?)\s+\((function|method)\)\s*$")
 _CALL = re.compile(r"\b([A-Za-z_][A-Za-z0-9_\.]*)\s*\(")
@@ -184,12 +187,17 @@ class DemoModel(Model):
             yield {"messageStop": {"stopReason": "tool_use"}}
         else:
             if kind == "tool":
-                reply = (
-                    "**Demo mode.** No AI model is configured, so these are the closest "
-                    "search results for your question, not a reasoned answer.\n\n"
-                    f"{_format_hits(text)}\n\n"
-                    "Set `CODEKB_LLM_PROVIDER` to `anthropic` or `openai` for real answers."
+                formatted = _format_hits(text)
+                reply = await asyncio.to_thread(
+                    claude_code_answer, self._question(messages), formatted or text
                 )
+                if not reply:
+                    reply = (
+                        "**Demo mode.** No AI model is configured, so these are the closest "
+                        "search results for your question, not a reasoned answer.\n\n"
+                        f"{formatted}\n\n"
+                        "Set `CODEKB_LLM_PROVIDER` to `anthropic` or `openai` for real answers."
+                    )
             else:
                 reply = (
                     "# Demo output\n\nNo AI model is configured, so this document could not be "

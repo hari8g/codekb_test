@@ -111,6 +111,11 @@ mcp.tool()(get_space_details)
 mcp.tool()(get_hyperspace_details)
 mcp.tool()(get_component_from_description)
 
+from .tools.riaf_tools import classify_request, compile_context  # noqa: E402
+
+mcp.tool()(compile_context)
+mcp.tool()(classify_request)
+
 
 def get_mcp_app():
     """Return a Starlette/ASGI app for streamable HTTP transport (mounted in FastAPI)."""

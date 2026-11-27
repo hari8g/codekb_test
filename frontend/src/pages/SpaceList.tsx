@@ -278,7 +278,7 @@ export default function SpaceList() {
 
   return (
     <SpaceBetween size="l">
-      <BreadcrumbGroup items={[{ text: "CodeKB", href: "/" }, { text: "Spaces", href: "/spaces" }]} />
+      <BreadcrumbGroup items={[{ text: "RIAF_v2", href: "/" }, { text: "Repositories", href: "/spaces" }]} />
       <Flashbar items={flash} />
       {expiredProviders.length > 0 && (
         <Alert
@@ -313,11 +313,11 @@ export default function SpaceList() {
         }}
         empty={
           <Box textAlign="center" color="inherit" padding="l">
-            <b>No spaces</b>
+            <b>No repositories</b>
             <Box padding={{ bottom: "s" }} variant="p" color="inherit">
-              No spaces yet. Click "New space" to get started.
+              Add a Git address or a zip. RIAF reads the code and gets it ready to search.
             </Box>
-            <Button onClick={() => navigate("/create")}>New space</Button>
+            <Button onClick={() => navigate("/create")}>Add a repository</Button>
           </Box>
         }
         header={
@@ -334,12 +334,12 @@ export default function SpaceList() {
                   Delete
                 </Button>
                 <Button variant="primary" onClick={() => navigate("/create")}>
-                  New space
+                  Add a repository
                 </Button>
               </SpaceBetween>
             }
           >
-            Spaces
+            Repositories
           </Header>
         }
         filter={

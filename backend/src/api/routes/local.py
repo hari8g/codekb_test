@@ -11,6 +11,7 @@ from __future__ import annotations
 import os
 
 from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel, Field
 
 from ...core.config import get_config
 from ...local import (
@@ -21,6 +22,7 @@ from ...local import (
     llm_provider,
     secret_masking_enabled,
 )
+from ...local import model_settings
 from ..auth import require_current_user
 
 router = APIRouter()
@@ -55,6 +57,55 @@ async def upload(token: str, request: Request) -> dict:
     return {"stored": True, "bytes": size}
 
 
+class ModelSettingsRequest(BaseModel):
+    provider: str = Field(..., description="demo, anthropic or openai")
+    model: str | None = None
+    base_url: str | None = None
+    api_key: str | None = Field(default=None, description="Omit to keep the stored key")
+    embedding_provider: str | None = None
+    embedding_model: str | None = None
+    embedding_base_url: str | None = None
+    embedding_api_key: str | None = None
+
+
+def _local_only() -> None:
+    if not is_local():
+        raise HTTPException(status_code=404, detail="Not found")
+
+
+@router.get("/model-settings")
+async def read_model_settings(request: Request) -> dict:
+    _local_only()
+    require_current_user(request)
+    return model_settings.status()
+
+
+@router.put("/model-settings")
+async def write_model_settings(body: ModelSettingsRequest, request: Request) -> dict:
+    _local_only()
+    require_current_user(request)
+    try:
+        return model_settings.save(body.model_dump())
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.delete("/model-settings")
+async def clear_model_settings(request: Request) -> dict:
+    _local_only()
+    require_current_user(request)
+    return model_settings.clear()
+
+
+@router.post("/model-settings/test")
+async def test_model_settings(request: Request) -> dict:
+    _local_only()
+    require_current_user(request)
+    import asyncio
+
+    return await asyncio.to_thread(model_settings.test_connection)
+
+
 @router.get("/status")
 async def status(request: Request) -> dict:
     require_current_user(request)
@@ -68,12 +119,15 @@ async def status(request: Request) -> dict:
         )
     except Exception:
         vector_count = None
+    from ...local.claude_code import available as claude_code_available
+
     provider = llm_provider()
     base = (os.environ.get("CODEKB_LLM_BASE_URL") or "").strip()
     return {
         "local": True,
         "data_dir": str(data_dir()),
         "llm_provider": provider,
+        "chat_via": "claude-code" if provider == "demo" and claude_code_available() else provider,
         "llm_endpoint": base or ("api.anthropic.com" if provider == "anthropic" else None),
         "llm_key_set": bool(
             os.environ.get("CODEKB_LLM_API_KEY") or os.environ.get("ANTHROPIC_API_KEY")

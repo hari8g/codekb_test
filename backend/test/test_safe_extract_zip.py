@@ -7,6 +7,7 @@ extraction behind. The limit itself is derived by the service from the
 configured compressed-upload cap (fail-closed if unconfigured).
 """
 
+import stat
 import zipfile
 from unittest.mock import patch
 
@@ -56,6 +57,31 @@ class TestSafeExtractZip:
         with zipfile.ZipFile(src) as zf:
             safe_extract_zip(zf, dest, 1 * 1024 * 1024)
         assert (dest / "small.bin").stat().st_size == 1024
+
+    def test_skips_symlink_members_and_keeps_regular_files(self, tmp_path):
+        src = tmp_path / "links.zip"
+        with zipfile.ZipFile(src, "w") as zf:
+            zf.writestr("pkg/app.js", b"console.log(1)\n")
+            link = zipfile.ZipInfo("pkg/node_modules/.bin/nodetouch")
+            link.external_attr = (stat.S_IFLNK | 0o777) << 16
+            zf.writestr(link, b"../nodetouch/bin/nodetouch.js")
+        dest = tmp_path / "out"
+        with zipfile.ZipFile(src) as zf:
+            safe_extract_zip(zf, dest, _10_MIB)
+        assert (dest / "pkg" / "app.js").read_bytes() == b"console.log(1)\n"
+        assert not (dest / "pkg" / "node_modules" / ".bin" / "nodetouch").exists()
+
+    def test_rejects_a_symlink_whose_name_escapes(self, tmp_path):
+        src = tmp_path / "escape.zip"
+        with zipfile.ZipFile(src, "w") as zf:
+            link = zipfile.ZipInfo("../outside")
+            link.external_attr = (stat.S_IFLNK | 0o777) << 16
+            zf.writestr(link, b"/tmp/x")
+        dest = tmp_path / "out"
+        with zipfile.ZipFile(src) as zf:
+            with pytest.raises(ValueError, match="path traversal|absolute path"):
+                safe_extract_zip(zf, dest, _10_MIB)
+        assert not dest.exists() or not any(dest.iterdir())
 
     def test_non_positive_cap_disables_check(self, tmp_path):
         src = _make_zip(tmp_path / "big.zip", [("big.bin", b"\0" * (2 * 1024 * 1024))])

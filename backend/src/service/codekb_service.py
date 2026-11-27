@@ -577,15 +577,16 @@ def safe_extract_zip(zf: zipfile.ZipFile, dest: Path, max_extract_bytes: int) ->
     points outside the destination. This validates the resolved path of every
     member instead:
 
-    - members whose unix file type is anything other than a regular file or a
-      directory (symlink, hardlink, device, fifo, socket) are rejected
     - absolute paths, including Windows drive and UNC forms, are rejected
     - ``realpath(dest / name)`` must land on ``realpath(dest)`` or below it
+    - members whose unix file type is anything other than a regular file or a
+      directory (symlink, hardlink, device, fifo, socket) are skipped
 
-    All members are validated before anything is written, so an unsafe archive
-    leaves no partial extraction behind. Because link members are rejected,
-    extraction cannot introduce a symlink that would invalidate the resolved
-    paths computed here.
+    Names are validated before anything is written, so an unsafe archive
+    leaves no partial extraction behind. Special members are omitted rather
+    than created, so a symlink inside ``node_modules/.bin`` does not fail the
+    upload and extraction cannot introduce a link that would invalidate the
+    resolved paths computed here.
 
     Raises:
         ValueError: if any member is unsafe, or if the archive's total
@@ -598,18 +599,11 @@ def safe_extract_zip(zf: zipfile.ZipFile, dest: Path, max_extract_bytes: int) ->
     prefix = dest_root.rstrip(os.sep) + os.sep
 
     total_uncompressed = 0
+    members: list[str] = []
+    skipped = 0
     for info in zf.infolist():
         name = info.filename
         total_uncompressed += info.file_size
-
-        # The unix mode sits in the high 16 bits of external_attr and is only
-        # populated by unix-built archives. When the file-type bits are absent
-        # (Windows/DOS archives) there is nothing to check, so skip the test
-        # rather than reject a legitimate upload.
-        mode = info.external_attr >> 16
-        file_type = stat.S_IFMT(mode)
-        if file_type and file_type not in (stat.S_IFREG, stat.S_IFDIR):
-            raise ValueError(f"unsupported member type in zip: {name}")
 
         # Absolute paths: posix (/etc/...), Windows drive-relative (C:foo),
         # drive-absolute (C:\foo) and UNC (\\server\share\foo). ntpath covers
@@ -626,6 +620,18 @@ def safe_extract_zip(zf: zipfile.ZipFile, dest: Path, max_extract_bytes: int) ->
         if resolved != dest_root and not resolved.startswith(prefix):
             raise ValueError(f"path traversal in zip: {name}")
 
+        # The unix mode sits in the high 16 bits of external_attr and is only
+        # populated by unix-built archives. When the file-type bits are absent
+        # (Windows/DOS archives) there is nothing to check. Symlinks, such as
+        # the shims npm puts in node_modules/.bin, are left out: creating them
+        # would let a later member write through a link that escapes dest.
+        mode = info.external_attr >> 16
+        file_type = stat.S_IFMT(mode)
+        if file_type and file_type not in (stat.S_IFREG, stat.S_IFDIR):
+            skipped += 1
+            continue
+        members.append(name)
+
     # Reject archives whose decompressed size would exhaust the task's
     # ephemeral storage (zip bomb): the compressed size does not bound
     # expansion. A non-positive ``max_extract_bytes`` disables the check.
@@ -635,7 +641,10 @@ def safe_extract_zip(zf: zipfile.ZipFile, dest: Path, max_extract_bytes: int) ->
             f"{max_extract_bytes}-byte extraction limit"
         )
 
-    zf.extractall(dest)
+    if skipped:
+        logger.info("Skipped %d symlink or special-file members while extracting a zip", skipped)
+
+    zf.extractall(dest, members=members)
 
 
 class CodeKBService:

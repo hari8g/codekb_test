@@ -1,9 +1,8 @@
 import { useEffect, useState, useRef } from "react";
 import { BrowserRouter, Routes, Route, useNavigate, useLocation } from "react-router-dom";
-import TopNavigation from "@cloudscape-design/components/top-navigation";
+import BoschHeader from "./components/BoschHeader";
 import AppLayout from "@cloudscape-design/components/app-layout";
 import SideNavigation from "@cloudscape-design/components/side-navigation";
-import Icon from "@cloudscape-design/components/icon";
 import SpaceList from "./pages/SpaceList";
 import CreateSpace from "./pages/CreateSpace";
 import SpaceDetail from "./pages/SpaceDetail";
@@ -17,6 +16,7 @@ import HyperspaceDetail from "./pages/HyperspaceDetail";
 import CreateHyperspace from "./pages/CreateHyperspace";
 import Documentation from "./pages/Documentation";
 import Calibrated from "./pages/Calibrated";
+import Build from "./pages/Build";
 import {
   isAuthEnabled,
   isAuthenticated,
@@ -121,6 +121,19 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   return <div style={{ padding: 40 }}>Redirecting to sign in…</div>;
 }
 
+function navHref(path: string): string {
+  if (path.startsWith("/spaces") || path === "/create") return "/spaces";
+  if (path.startsWith("/hyperspaces")) return "/hyperspaces";
+  if (path.startsWith("/search")) return "/search";
+  if (path.startsWith("/agent")) return "/agent";
+  if (path.startsWith("/build")) return "/build";
+  if (path.startsWith("/git-creds")) return "/git-creds";
+  if (path.startsWith("/settings")) return "/settings";
+  if (path.startsWith("/calibrated")) return "/calibrated";
+  if (path.startsWith("/docs")) return "/docs";
+  return "/";
+}
+
 function Shell() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -130,60 +143,54 @@ function Shell() {
     setUser(getUser());
   }, [location]);
 
-  const userUtility = isAuthEnabled() && user
-    ? {
-        type: "button" as const,
-        text: user.email || "User",
-        iconName: "user-profile" as const,
-      }
-    : { type: "button" as const, text: "", iconName: "user-profile" as const };
-
-  const utilities = [userUtility];
-
-  // Tiny branded logo as inline SVG data URI (sparkle icon matching gen-ai)
-  const logoSvg = `data:image/svg+xml,${encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">' +
-    '<rect width="24" height="24" rx="5" fill="%230972d3"/>' +
-    '<path d="M12 4l1.2 3.6L17 9l-3.8 1.4L12 14l-1.2-3.6L7 9l3.8-1.4z" fill="white"/>' +
-    '<path d="M17 14l.7 2.1 2.3.9-2.3.9L17 20l-.7-2.1L14 17l2.3-.9z" fill="white" opacity=".7"/>' +
-    '</svg>'
-  )}`;
-
   return (
     <>
-      <TopNavigation
-        identity={{
-          href: "/",
-          title: "CodeKB Local",
-          logo: { src: logoSvg, alt: "CodeKB" },
-        }}
-        i18nStrings={{ overflowMenuTriggerText: "More", overflowMenuTitleText: "All" }}
-        utilities={utilities}
+      <BoschHeader
+        product="RIAF_v2"
+        context="Understand your code, then change it"
+        user={isAuthEnabled() && user ? user.email || "Signed in" : undefined}
+        onHome={() => navigate("/")}
       />
       <AppLayout
+        headerSelector="#app-header"
         toolsHide
         navigation={
           <SideNavigation
-            header={{ text: "CodeKB Spaces", href: "/" }}
-            activeHref={location.pathname}
+            header={{ text: "RIAF_v2", href: "/" }}
+            activeHref={navHref(location.pathname)}
             onFollow={(e) => {
               e.preventDefault();
               navigate(e.detail.href);
             }}
             items={[
-              { type: "link", text: "Overview", href: "/" },
-              { type: "link", text: "Spaces", href: "/spaces" },
-              { type: "link", text: "Hyperspaces", href: "/hyperspaces" },
-              { type: "divider" },
-              { type: "link", text: "Global search", href: "/search" },
-              { type: "divider" },
-              { type: "link", text: "Agent Hopper", href: "/agent", info: <Icon name="gen-ai" /> },
-              { type: "link", text: "Calibrated layer", href: "/calibrated" },
-              { type: "divider" },
-              { type: "link", text: "Git credentials", href: "/git-creds" },
-              { type: "link", text: "Settings", href: "/settings" },
-              { type: "divider" },
-              { type: "link", text: "User Guide", href: "/docs", info: <Icon name="status-info" /> },
+              { type: "link", text: "Home", href: "/" },
+              {
+                type: "section",
+                text: "Your code",
+                items: [
+                  { type: "link", text: "Repositories", href: "/spaces" },
+                  { type: "link", text: "Groups", href: "/hyperspaces" },
+                  { type: "link", text: "Search", href: "/search" },
+                ],
+              },
+              {
+                type: "section",
+                text: "Do something",
+                items: [
+                  { type: "link", text: "Dev agent", href: "/agent" },
+                  { type: "link", text: "Build a change", href: "/build" },
+                ],
+              },
+              {
+                type: "section",
+                text: "Setup",
+                items: [
+                  { type: "link", text: "Git access", href: "/git-creds" },
+                  { type: "link", text: "Settings", href: "/settings" },
+                  { type: "link", text: "Decision checks", href: "/calibrated" },
+                  { type: "link", text: "Guide", href: "/docs" },
+                ],
+              },
             ]}
           />
         }
@@ -202,6 +209,7 @@ function Shell() {
             <Route path="/hyperspaces/:hyperspaceId" element={<HyperspaceDetail />} />
             <Route path="/docs" element={<Documentation />} />
             <Route path="/calibrated" element={<Calibrated />} />
+            <Route path="/build" element={<Build />} />
             <Route path="/auth/callback" element={<AuthCallback />} />
           </Routes>
         }

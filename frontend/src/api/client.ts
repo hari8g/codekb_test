@@ -386,7 +386,7 @@ export interface GitCredentialStatus {
   status: string;
 }
 
-async function request<T>(path: string, options?: RequestInit): Promise<T> {
+function authHeaders(): Record<string, string> {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   const token = getAccessToken();
   if (token) {
@@ -399,20 +399,48 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   if (user?.email) {
     headers["X-User-Identity"] = user.email;
   }
+  return headers;
+}
+
+/** POST/GET that returns the raw response. Used by the Dev agent stream. */
+async function requestRaw(path: string, options?: RequestInit): Promise<Response> {
   const res = await fetch(`${API_BASE}${path}`, {
-    headers,
+    headers: authHeaders(),
     ...options,
   });
   if (!res.ok) {
     throw await errorFromResponse(res);
   }
+  return res;
+}
+
+async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  const res = await requestRaw(path, options);
   return res.json();
+}
+
+export interface ModelSettingsStatus {
+  source: string;
+  saved: boolean;
+  provider: string;
+  chat_via?: string;
+  model: string;
+  base_url: string;
+  api_key_set: boolean;
+  api_key_hint: string;
+  embedding_provider: string;
+  embedding_model: string;
+  embedding_base_url: string;
+  embedding_api_key_set: boolean;
+  embedding_api_key_hint: string;
+  default_models: Record<string, string>;
 }
 
 export interface LocalStatus {
   local: boolean;
   data_dir?: string;
   llm_provider?: string;
+  chat_via?: string;
   llm_endpoint?: string | null;
   llm_key_set?: boolean;
   embedding_provider?: string;
@@ -515,6 +543,25 @@ export const api = {
 
   getConfig: () => request<AppConfig>("/config"),
 
+  // RIAF: route a request, compile a context pack, hand it to Claude Code.
+  riafCompile: (id: string, task: string, budgetTokens: number) =>
+    request<{ pack: Record<string, any>; prompt: string }>(`/riaf/${id}/compile`, {
+      method: "POST",
+      body: JSON.stringify({ request: task, budget_tokens: budgetTokens }),
+    }),
+  riafClaudeCode: () => request<Record<string, any>>("/riaf/claude-code"),
+  riafBuild: (packId: string) => request<{ run_id: string; status: string }>(`/riaf/packs/${packId}/build`, { method: "POST" }),
+  riafRun: (runId: string) => request<Record<string, any>>(`/riaf/runs/${runId}`),
+  riafRuns: (id: string) => request<Record<string, any>[]>(`/riaf/${id}/runs`),
+  riafIntent: (id: string, task: string, prior: Record<string, number> | null, useModel: boolean) =>
+    request<{ route: Record<string, any> }>(`/riaf/${id}/intent`, {
+      method: "POST",
+      body: JSON.stringify({ request: task, prior, use_model: useModel }),
+    }),
+  riafDeleteRun: (runId: string) => request<{ deleted: string[] }>(`/riaf/runs/${runId}`, { method: "DELETE" }),
+  riafDeleteRuns: (id: string, status: "completed" | "failed" | "settled") =>
+    request<{ deleted: string[] }>(`/riaf/${id}/runs?status=${status}`, { method: "DELETE" }),
+
   // Calibrated decision layer.
   getCalibratedMode: () => request<{ mode: string; modes: { mode: string; description: string }[] }>("/calibrated/mode"),
   setCalibratedMode: (mode: string) =>
@@ -531,6 +578,13 @@ export const api = {
     }),
   getCalibration: (id: string) => request<Record<string, any>>(`/calibrated/${id}/calibration`),
   getCalibratedDecisions: (id: string) => request<Record<string, any>[]>(`/calibrated/${id}/decisions?limit=100`),
+
+  // Local instance only: AI model and API key, saved from the Settings page.
+  getModelSettings: () => request<ModelSettingsStatus>("/local/model-settings"),
+  saveModelSettings: (body: Record<string, string | null>) =>
+    request<ModelSettingsStatus>("/local/model-settings", { method: "PUT", body: JSON.stringify(body) }),
+  clearModelSettings: () => request<ModelSettingsStatus>("/local/model-settings", { method: "DELETE" }),
+  testModelSettings: () => request<{ ok: boolean; message: string }>("/local/model-settings/test", { method: "POST" }),
 
   // Local instance only: what this machine is running on.
   getLocalStatus: () => request<LocalStatus>("/local/status"),
@@ -583,10 +637,21 @@ export const api = {
   generateOverview: (id: string) =>
     request<Record<string, any>>(`/spaces/${id}/generate-overview`, { method: "POST" }),
 
-  agentChatStream: (spaceIds: string[], message: string): EventSource | null => {
-    // SSE streaming is handled directly in the component via fetch
-    return null;
-  },
+  /** Dev agent: one question, streamed back as server-sent events. */
+  agentChatStream: (
+    payload: {
+      message: string;
+      space_ids: string[] | null;
+      mode: "chat" | "impact_analysis";
+      history?: { role: string; content: string }[];
+    },
+    signal?: AbortSignal,
+  ) =>
+    requestRaw("/agent/chat/stream", {
+      method: "POST",
+      body: JSON.stringify(payload),
+      signal,
+    }),
 
   // Per-user git credentials. Tokens are write-only: sent on save,
   // never returned by the API.

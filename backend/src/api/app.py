@@ -459,6 +459,10 @@ app.include_router(local_routes.router, prefix="/api/local", tags=["local"])
 from .routes import calibrated as calibrated_routes  # noqa: E402
 
 app.include_router(calibrated_routes.router, prefix="/api/calibrated", tags=["calibrated"])
+
+from .routes import riaf as riaf_routes  # noqa: E402
+
+app.include_router(riaf_routes.router, prefix="/api/riaf", tags=["riaf"])
 app.include_router(
     git_credentials.router, prefix="/api/user-profile/gitcreds", tags=["gitcreds"]
 )
@@ -759,6 +763,9 @@ if _web_dist.is_dir():
     app.mount("/assets", StaticFiles(directory=str(_web_dist / "assets")), name="static")
 
     # Root-level assets from the frontend's public/ folder.
+    _brand_dir = _web_dist / "brand"
+    if _brand_dir.is_dir():
+        app.mount("/brand", StaticFiles(directory=str(_brand_dir)), name="brand")
     _diagrams_dir = _web_dist / "diagrams"
     if _diagrams_dir.is_dir():
         app.mount("/diagrams", StaticFiles(directory=str(_diagrams_dir)), name="diagrams")
@@ -779,6 +786,7 @@ if _web_dist.is_dir():
             "agent",
             "hyperspaces",
             "calibrated",
+            "build",
             "docs",
             "auth",  # /auth/callback
         }

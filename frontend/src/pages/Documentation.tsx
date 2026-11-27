@@ -195,17 +195,17 @@ function ScoringGroup({ title, items }: { title: string; items: string[] }) {
 export default function Documentation() {
   return (
     <SpaceBetween size="l">
-      <BreadcrumbGroup items={[{ text: "CodeKB", href: "/" }, { text: "User Guide", href: "/docs" }]} />
+      <BreadcrumbGroup items={[{ text: "RIAF_v2", href: "/" }, { text: "User Guide", href: "/docs" }]} />
 
-      <Header variant="h1" description="Learn how to use CodeKB to analyze, explore, and understand your codebases.">
+      <Header variant="h1" description="Learn how to use RIAF_v2 to analyze, explore, and understand your codebases.">
         User Guide
       </Header>
 
-      {/* 1. What is CodeKB */}
-      <Container header={<Header variant="h2">What is CodeKB?</Header>}>
+      {/* 1. What is RIAF_v2 */}
+      <Container header={<Header variant="h2">What is RIAF_v2?</Header>}>
         <SpaceBetween size="m">
           <Box variant="p">
-            CodeKB is an AI-powered code analysis system that extracts structure from your source code,
+            RIAF_v2 is an AI-powered code analysis system that extracts structure from your source code,
             builds call graphs, and enables semantic search across your entire codebase. It helps you
             understand how code is organized, trace execution flows, and find components by describing
             what they do in plain English.
@@ -228,10 +228,10 @@ export default function Documentation() {
       {/* 2. Who it's for and use cases */}
       <Container header={<Header variant="h2">Who it's for and use cases</Header>}>
         <Box variant="p">
-          CodeKB is built for engineers ramping onto an unfamiliar codebase, teams doing brownfield work
+          RIAF_v2 is built for engineers ramping onto an unfamiliar codebase, teams doing brownfield work
           across many repositories, and AI assistants that need grounded, structured knowledge of a code
           base rather than raw file access. If you are joining a new service, auditing how a feature flows
-          across repos, or wiring an IDE assistant to understand your code, CodeKB is for you.
+          across repos, or wiring an IDE assistant to understand your code, RIAF_v2 is for you.
         </Box>
       </Container>
 
@@ -267,7 +267,7 @@ export default function Documentation() {
             can omit low business relevance components from AI summarization to save time and cost.
           </StepCard>
           <StepCard step={2} title="Track the analysis">
-            Watch the live pipeline steps and summarization progress bar on the space page. CodeKB
+            Watch the live pipeline steps and summarization progress bar on the space page. RIAF_v2
             reports any files skipped because their language isn't supported yet.
           </StepCard>
           <StepCard step={3} title="Explore your code">
@@ -290,12 +290,12 @@ export default function Documentation() {
           <StepCard step={7} title="Track usage and cost">
             Each space shows token usage per operation with cost estimates.
           </StepCard>
-          <StepCard step={8} title="Ask Agent Hopper">
-            Open Agent Hopper from the sidebar, select one or more spaces, and ask questions in plain
+          <StepCard step={8} title="Ask Dev agent">
+            Open Dev agent from the sidebar, select one or more spaces, and ask questions in plain
             English. Switch to Impact Analysis mode to assess the effect of a described change.
           </StepCard>
           <StepCard step={9} title="Connect via MCP">
-            Add CodeKB as an MCP server in your AI coding assistant (Kiro, Amazon Q Developer CLI, or any
+            Add RIAF_v2 as an MCP server in your AI coding assistant (Kiro, Amazon Q Developer CLI, or any
             MCP-compatible tool). See the MCP setup section below for the config snippet.
           </StepCard>
         </SpaceBetween>
@@ -333,7 +333,7 @@ export default function Documentation() {
           Re-analyzes only the files changed since the last commit, then swaps in the new index
           atomically.
         </FeatureCard>
-        <FeatureCard themeKey="agent" icon="gen-ai" title="Agent Hopper">
+        <FeatureCard themeKey="agent" icon="gen-ai" title="Dev agent">
           Two modes. <strong>Chat</strong> answers questions about your code; <strong>Impact Analysis</strong>{" "}
           traces the components and flows a described change would touch.
         </FeatureCard>
@@ -378,12 +378,12 @@ export default function Documentation() {
           <div>
             <Box variant="h4">Signing in</Box>
             <Box variant="p" color="text-body-secondary">
-              CodeKB authenticates users with OAuth 2.0 / OIDC through Amazon Cognito. Cognito can
+              RIAF_v2 authenticates users with OAuth 2.0 / OIDC through Amazon Cognito. Cognito can
               federate to your own identity provider, so each deployment can plug in its own corporate
               sign-in. Sign-in is optional and off by default when you self-host: the shipped
               configuration runs with authentication disabled and bound to localhost, so you turn on
               Cognito (the reference CDK wires it for you) or put your own identity provider in front
-              before exposing CodeKB beyond your machine.
+              before exposing RIAF_v2 beyond your machine.
             </Box>
           </div>
           <div>
@@ -409,7 +409,7 @@ export default function Documentation() {
       <Container header={<Header variant="h2">MCP and integrations</Header>}>
         <SpaceBetween size="s">
           <Box variant="p">
-            After deploying CodeKB, you can connect it as an MCP server to your AI coding assistant.
+            After deploying RIAF_v2, you can connect it as an MCP server to your AI coding assistant.
             The server exposes tools for loading spaces, searching components, tracing flows, and
             running semantic queries.
           </Box>
@@ -431,7 +431,7 @@ export default function Documentation() {
           </div>
           <Box variant="p" color="text-body-secondary">
             Add this to your MCP client's configuration file (e.g. Kiro, Amazon Q Developer CLI, or any MCP-compatible tool).
-            Replace <code>&lt;your-domain&gt;</code> with your deployed CodeKB URL. On an auth-enforced
+            Replace <code>&lt;your-domain&gt;</code> with your deployed RIAF_v2 URL. On an auth-enforced
             instance, your client completes an OAuth sign-in on first connect.
           </Box>
           <Box variant="h4">What your assistant can do</Box>
@@ -464,15 +464,15 @@ export default function Documentation() {
       }>
         <SpaceBetween size="l">
           <Box variant="p">
-            CodeKB runs as a service that sits between your source code and the people and tools that
+            RIAF_v2 runs as a service that sits between your source code and the people and tools that
             consume it. A web UI and REST API drive analysis and exploration, coding agents connect over
             MCP, and the knowledge base is persisted in S3 with embeddings and summaries produced by
             Amazon Bedrock models.
           </Box>
           <Figure
             src={`${import.meta.env.BASE_URL}diagrams/architecture.jpg`}
-            alt="CodeKB architecture: the CodeKB service connects the web UI (REST API), identity providers (OAuth2/SAML), and coding agents (MCP) to source inputs (Git, zip, S3) and backing stores (S3 component catalog, S3 Vectors knowledge base, and Bedrock embedding and LLM models)."
-            caption="CodeKB system architecture. Some integration points are forward-looking."
+            alt="RIAF_v2 architecture: the RIAF_v2 service connects the web UI (REST API), identity providers (OAuth2/SAML), and coding agents (MCP) to source inputs (Git, zip, S3) and backing stores (S3 component catalog, S3 Vectors knowledge base, and Bedrock embedding and LLM models)."
+            caption="RIAF_v2 system architecture. Some integration points are forward-looking."
           />
           <ColumnLayout columns={2}>
             <AnnotationRow label="Web UI">Create spaces, browse components, and search — over the REST API.</AnnotationRow>
@@ -484,18 +484,18 @@ export default function Documentation() {
           </ColumnLayout>
           <Figure
             src={`${import.meta.env.BASE_URL}diagrams/workflow.jpg`}
-            alt="End-to-end CodeKB workflow: a developer analyzes a codebase in CodeKB, which ingests and parses it, summarizes functions with an LLM, vectorizes the summaries, and persists everything in S3; the developer then works in an AI coding assistant that queries LLMs and issues CodeKB MCP commands to navigate the codebase."
-            caption="The end-to-end CodeKB workflow."
+            alt="End-to-end RIAF_v2 workflow: a developer analyzes a codebase in RIAF_v2, which ingests and parses it, summarizes functions with an LLM, vectorizes the summaries, and persists everything in S3; the developer then works in an AI coding assistant that queries LLMs and issues RIAF_v2 MCP commands to navigate the codebase."
+            caption="The end-to-end RIAF_v2 workflow."
           />
           <SpaceBetween size="m">
-            <FlowStep step={1}>A developer uses the CodeKB UI to analyze an application codebase.</FlowStep>
-            <FlowStep step={2}>CodeKB ingests the codebase (Git clone, zip upload, or S3).</FlowStep>
+            <FlowStep step={1}>A developer uses the RIAF_v2 UI to analyze an application codebase.</FlowStep>
+            <FlowStep step={2}>RIAF_v2 ingests the codebase (Git clone, zip upload, or S3).</FlowStep>
             <FlowStep step={3}>
-              CodeKB parses the code and builds the call graph, invokes an LLM to summarize functions,
+              RIAF_v2 parses the code and builds the call graph, invokes an LLM to summarize functions,
               and invokes an embeddings model to vectorize those summaries.
             </FlowStep>
             <FlowStep step={4}>
-              CodeKB persists the component catalog, a source clone, and the function-summary vectors in
+              RIAF_v2 persists the component catalog, a source clone, and the function-summary vectors in
               AWS S3.
             </FlowStep>
             <FlowStep step={5}>
@@ -503,7 +503,7 @@ export default function Documentation() {
             </FlowStep>
             <FlowStep step={6}>The AI coding assistant queries LLMs.</FlowStep>
             <FlowStep step={7}>
-              The LLM issues CodeKB MCP commands to navigate the brownfield codebase structure in a loop.
+              The LLM issues RIAF_v2 MCP commands to navigate the brownfield codebase structure in a loop.
             </FlowStep>
           </SpaceBetween>
         </SpaceBetween>
@@ -514,7 +514,7 @@ export default function Documentation() {
         header={
           <Header
             variant="h2"
-            description="How CodeKB decides which components are worth deeper AI summarization"
+            description="How RIAF_v2 decides which components are worth deeper AI summarization"
           >
             <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
               <span id="business-relevance">Business behaviour relevance</span>
@@ -532,7 +532,7 @@ export default function Documentation() {
           </Box>
           <Box variant="p">
             The score is calculated after parsing and call graph creation, before AI summarization.
-            It does not require an LLM per component. If AI summarization is enabled, CodeKB can
+            It does not require an LLM per component. If AI summarization is enabled, RIAF_v2 can
             optionally omit components in the low tier to reduce runtime and token usage.
           </Box>
           <ColumnLayout columns={2} variant="text-grid">
@@ -576,7 +576,7 @@ export default function Documentation() {
             />
           </ColumnLayout>
           <Box variant="p">
-            Final scores are clamped to the 0-100 range. CodeKB labels scores below 25 as low,
+            Final scores are clamped to the 0-100 range. RIAF_v2 labels scores below 25 as low,
             25-49.9 as heuristic, 50-79.9 as medium, and 80 or above as high. The “omit low
             business relevance” option skips only the low tier during AI summarization; the
             components still remain in the parsed catalog and call graph.
@@ -596,7 +596,7 @@ export default function Documentation() {
           <div>
             <Box variant="h4">File exclusions</Box>
             <Box variant="p" color="text-body-secondary">
-              CodeKB skips common noise such as <code>node_modules</code> and <code>__pycache__</code>{" "}
+              RIAF_v2 skips common noise such as <code>node_modules</code> and <code>__pycache__</code>{" "}
               automatically, and you can add your own <code>.gitignore</code>-style exclusion list via
               configuration (<code>CODEKB_EXCLUDE_PATTERNS_EXTRA</code>). A space keeps the patterns it
               was created with.
@@ -606,14 +606,14 @@ export default function Documentation() {
             <Box variant="h4">Where your data lives</Box>
             <Box variant="p" color="text-body-secondary">
               The source clone, the component catalog, and the summary vectors are stored in S3 and
-              S3 Vectors in the AWS account where CodeKB runs. That is the account that operates your
+              S3 Vectors in the AWS account where RIAF_v2 runs. That is the account that operates your
               deployment, and your code stays within it.
             </Box>
           </div>
           <div>
             <Box variant="h4">Cost</Box>
             <Box variant="p" color="text-body-secondary">
-              CodeKB runs on Amazon Bedrock, S3, and S3 Vectors. The main cost is Bedrock LLM tokens:
+              RIAF_v2 runs on Amazon Bedrock, S3, and S3 Vectors. The main cost is Bedrock LLM tokens:
               a one-time cost when a space is summarized, plus recurring cost for chat and queries.
               Embedding cost is negligible by comparison. Every space shows the tokens used for creation
               and for each space refresh.
@@ -630,19 +630,19 @@ export default function Documentation() {
       }>
         <SpaceBetween size="xs">
           <ExpandableSection headerText="Where does my code go, and where is my data stored?">
-            CodeKB stores the source clone, the component catalog, and the summary vectors in S3 and
+            RIAF_v2 stores the source clone, the component catalog, and the summary vectors in S3 and
             S3 Vectors in the AWS account where it runs. That is the account that operates your
             deployment, so your code stays within it.
           </ExpandableSection>
           <ExpandableSection headerText="What does it cost?">
-            CodeKB runs on Amazon Bedrock, S3, and S3 Vectors. The main cost is Bedrock LLM tokens:
+            RIAF_v2 runs on Amazon Bedrock, S3, and S3 Vectors. The main cost is Bedrock LLM tokens:
             a one-time cost when a space is summarized, plus recurring cost for chat and queries.
             Embedding cost is negligible by comparison. Every space shows the tokens used for creation
             and for each space refresh, so you can price it against the Bedrock pricing page. Tip:
             enable "omit low business relevance components" to cut summarization cost.
           </ExpandableSection>
           <ExpandableSection headerText="How do I connect my AI assistant over MCP?">
-            Add the CodeKB MCP URL (<code>https://&lt;your-domain&gt;/mcp/mcp</code>) to your MCP client
+            Add the RIAF_v2 MCP URL (<code>https://&lt;your-domain&gt;/mcp/mcp</code>) to your MCP client
             config (Kiro, Amazon Q Developer CLI, Claude Code). On an auth-enforced instance your client
             completes an OAuth sign-in on first connect. Once connected, the assistant can load a space,
             search components, trace flows, inspect dependencies, and pull the call graph.
@@ -652,11 +652,11 @@ export default function Documentation() {
             A Hyperspace Overview sits on top of a group of spaces and produces two system-level
             documents, a System Overview and a Space Interconnections map, synthesized from the member
             spaces' overviews. Open a hyperspace and use the Hyperspace Overview tab to generate it.
-            CodeKB brings each member's Space Overview up to date first, so the synthesis can take a
+            RIAF_v2 brings each member's Space Overview up to date first, so the synthesis can take a
             while and shows its own token cost.
           </ExpandableSection>
-          <ExpandableSection headerText="Can Agent Hopper help me assess the impact of a change?">
-            Yes. Switch Agent Hopper to Impact Analysis mode, describe the change in plain English (for
+          <ExpandableSection headerText="Can Dev agent help me assess the impact of a change?">
+            Yes. Switch Dev agent to Impact Analysis mode, describe the change in plain English (for
             example, "add input validation to all public API methods"), and the agent uses flow and
             dependency tracing to reason about what the change would touch.
           </ExpandableSection>
@@ -671,17 +671,17 @@ export default function Documentation() {
             providers and zip upload are enabled, and the version you are running.
           </ExpandableSection>
           <ExpandableSection headerText="Do I need to recreate a space when the code changes?">
-            No. For Git-sourced spaces, use "Refresh space". CodeKB diffs the latest commit against the
+            No. For Git-sourced spaces, use "Refresh space". RIAF_v2 diffs the latest commit against the
             recorded commit, re-analyzes only what changed, and atomically swaps in the updated knowledge
             base. Recreate only to change the source or analysis options.
           </ExpandableSection>
           <ExpandableSection headerText="Is there a limit on repository size, and can I exclude files?">
-            There is no hard size cap; repositories beyond 2M lines have been analyzed. CodeKB skips
+            There is no hard size cap; repositories beyond 2M lines have been analyzed. RIAF_v2 skips
             common noise like <code>node_modules</code> and <code>__pycache__</code> automatically, and
             you can add your own <code>.gitignore</code>-style exclusion list via configuration.
           </ExpandableSection>
           <ExpandableSection headerText="How do exclusion patterns work?">
-            CodeKB skips files and folders matching its exclusion patterns: the built-in defaults plus
+            RIAF_v2 skips files and folders matching its exclusion patterns: the built-in defaults plus
             any set in CODEKB_EXCLUDE_PATTERNS_EXTRA, listed on the Settings page. A space's patterns
             are fixed for its lifetime: they are recorded when the space is created, and every refresh
             applies the same patterns. Changing the system-wide patterns affects new spaces only. To

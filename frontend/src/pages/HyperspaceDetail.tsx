@@ -527,8 +527,8 @@ export default function HyperspaceDetail() {
   const breadcrumbs = (
     <BreadcrumbGroup
       items={[
-        { text: "CodeKB", href: "/" },
-        { text: "Hyperspaces", href: "/hyperspaces" },
+        { text: "RIAF_v2", href: "/" },
+        { text: "Groups", href: "/hyperspaces" },
         { text: hyperspace?.name ?? hyperspaceId ?? "", href: `/hyperspaces/${hyperspaceId}` },
       ]}
       onFollow={(e) => {
@@ -554,12 +554,12 @@ export default function HyperspaceDetail() {
       <SpaceBetween size="l">
         {breadcrumbs}
         <Box textAlign="center" padding="xxl">
-          <b>Hyperspace not found</b>
+          <b>Group not found</b>
           <Box variant="p" color="text-body-secondary" padding={{ top: "xs" }}>
             {(hsErrorObj as Error)?.message || "It may have been deleted."}
           </Box>
           <Box padding={{ top: "s" }}>
-            <Button onClick={() => navigate("/hyperspaces")}>Back to hyperspaces</Button>
+            <Button onClick={() => navigate("/hyperspaces")}>Back to groups</Button>
           </Box>
         </Box>
       </SpaceBetween>
@@ -579,7 +579,7 @@ export default function HyperspaceDetail() {
         variant="h1"
         actions={
           <SpaceBetween direction="horizontal" size="xs">
-            <Button onClick={() => navigate("/hyperspaces")}>Back to hyperspaces</Button>
+            <Button onClick={() => navigate("/hyperspaces")}>Back to groups</Button>
             <Button onClick={() => setDeleteVisible(true)}>Delete</Button>
           </SpaceBetween>
         }
@@ -588,9 +588,8 @@ export default function HyperspaceDetail() {
       </Header>
 
       {hyperspace.invalid && (
-        <Alert type="warning" header="This hyperspace references deleted spaces">
-          Remove the entries marked <b>Deleted</b> below and save to repair it.
-          A hyperspace needs at least {MIN_SPACES} valid space.
+        <Alert type="warning" header="This group names a repository that was removed">
+          Remove the rows marked <b>Deleted</b> and save. A group needs at least {MIN_SPACES} repository that still exists.
         </Alert>
       )}
 
@@ -610,7 +609,7 @@ export default function HyperspaceDetail() {
             columns={3}
             items={[
               { label: "Name", value: hyperspace.name },
-              { label: "Hyperspace ID", value: <Box variant="code">{hyperspace.hyperspace_id}</Box> },
+              { label: "Id", value: <Box variant="code">{hyperspace.hyperspace_id}</Box> },
               { label: "Created by", value: hyperspace.created_by || "—" },
               {
                 label: "Last updated",
@@ -634,7 +633,7 @@ export default function HyperspaceDetail() {
         onChange={({ detail }) => setActiveTabId(detail.activeTabId)}
         tabs={[
           {
-            label: "Hyperspace Overview",
+            label: "How the group fits together",
             id: "overview",
             content: (
               <SpaceBetween size="l">
@@ -868,7 +867,7 @@ export default function HyperspaceDetail() {
           ) : (
             <Box color="text-body-secondary">
               No system overview yet. Generate one for a cross-space narrative and an
-              inferred map of how these spaces connect. CodeKB first ensures every member
+              inferred map of how these spaces connect. RIAF_v2 first ensures every member
               space has an up-to-date Space Overview, then synthesizes the system view.
             </Box>
           )}
@@ -900,13 +899,13 @@ export default function HyperspaceDetail() {
         variant="container"
         empty={
           <Box textAlign="center" padding="m" color="inherit">
-            No spaces in this hyperspace yet. Add some below.
+            This group has no repositories yet. Add some below.
           </Box>
         }
         header={
           <Header
             counter={`(${memberRows.length})`}
-            description="Spaces currently grouped in this hyperspace"
+            description="Repositories in this group"
             actions={
               <Button
                 disabled={memberSelection.length === 0}
@@ -1023,7 +1022,7 @@ export default function HyperspaceDetail() {
         header={
           <Header
             counter={`(${availableSpaces.length})`}
-            description="Indexed spaces not yet in this hyperspace"
+            description="Ready repositories that are not in this group yet"
             actions={
               <Button
                 disabled={addSelection.length === 0}
@@ -1118,7 +1117,7 @@ export default function HyperspaceDetail() {
       <Modal
         visible={deleteVisible}
         onDismiss={() => setDeleteVisible(false)}
-        header="Delete hyperspace"
+        header="Delete this group"
         footer={
           <Box float="right">
             <SpaceBetween direction="horizontal" size="xs">
@@ -1130,8 +1129,7 @@ export default function HyperspaceDetail() {
           </Box>
         }
       >
-        Delete hyperspace <Box variant="code">{hyperspace.name}</Box>? This only removes
-        the grouping — the individual spaces are not affected.
+        Delete the group <Box variant="code">{hyperspace.name}</Box>? This only removes the grouping. The repositories stay.
       </Modal>
 
       {/* Hyperspace overview generation confirmation (cost/time warning) */}
@@ -1166,7 +1164,7 @@ export default function HyperspaceDetail() {
         ) : (
           <SpaceBetween size="m">
             <Box variant="p">
-              To produce an accurate system-level view, CodeKB will first ensure every one of
+              To produce an accurate system-level view, RIAF_v2 will first ensure every one of
               the <b>{hyperspace.space_ids.length}</b> member space
               {hyperspace.space_ids.length === 1 ? "" : "s"} has an up-to-date Space Overview.
               It generates one where it is missing and regenerates any that are older than the

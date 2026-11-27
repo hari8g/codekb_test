@@ -55,7 +55,7 @@ export default function Hyperspaces() {
     setSelectedItems([]);
     queryClient.invalidateQueries({ queryKey: ["hyperspaces"] });
     if (failures.length === 0) {
-      setFlash([{ type: "success", content: `Deleted ${succeeded} hyperspace(s).`, dismissible: true, onDismiss: () => setFlash([]) }]);
+      setFlash([{ type: "success", content: `Deleted ${succeeded} group${succeeded === 1 ? "" : "s"}.`, dismissible: true, onDismiss: () => setFlash([]) }]);
     } else {
       const authz = failures
         .map((f) => f.reason)
@@ -95,17 +95,17 @@ export default function Hyperspaces() {
     <SpaceBetween size="l">
       <BreadcrumbGroup
         items={[
-          { text: "CodeKB", href: "/" },
-          { text: "Hyperspaces", href: "/hyperspaces" },
+          { text: "RIAF_v2", href: "/" },
+          { text: "Groups", href: "/hyperspaces" },
         ]}
         onFollow={(e) => { e.preventDefault(); navigate(e.detail.href); }}
       />
       <Flashbar items={flash} />
 
       {invalidCount > 0 && (
-        <Alert type="warning" header="Some hyperspaces are invalid">
-          {invalidCount} hyperspace{invalidCount === 1 ? "" : "s"} reference a space that was deleted.
-          Open a flagged hyperspace to remove the deleted space(s) and repair it.
+        <Alert type="warning" header="Some groups point at a repository that was removed">
+          {invalidCount} group{invalidCount === 1 ? "" : "s"} still name a repository that no longer exists.
+          Open the group and remove that repository.
         </Alert>
       )}
 
@@ -119,16 +119,16 @@ export default function Hyperspaces() {
         trackBy="hyperspace_id"
         empty={
           <Box textAlign="center" padding="l" color="inherit">
-            <b>No hyperspaces</b>
+            <b>No groups yet</b>
             <Box padding={{ bottom: "s" }} variant="p" color="inherit">
-              No hyperspaces yet. Create one to group spaces together.
+              A group is repositories that belong to one system. Search and questions can then cover all of them at once. The code itself stays in each repository.
             </Box>
-            <Button onClick={() => navigate("/hyperspaces/new")}>New hyperspace</Button>
+            <Button onClick={() => navigate("/hyperspaces/new")}>Create a group</Button>
           </Box>
         }
         header={
           <Header
-            description="Named collections of spaces for cross-project analysis"
+            description="Repositories that belong together. A group does not copy the code."
             counter={`(${filtered.length})`}
             actions={
               <SpaceBetween direction="horizontal" size="xs">
@@ -137,26 +137,26 @@ export default function Hyperspaces() {
                   Delete
                 </Button>
                 <Button variant="primary" onClick={() => navigate("/hyperspaces/new")}>
-                  New hyperspace
+                  Create a group
                 </Button>
               </SpaceBetween>
             }
           >
-            Hyperspaces
+            Groups
           </Header>
         }
         filter={
           <SpaceBetween direction="horizontal" size="xs" alignItems="center">
             <TextFilter
               filteringText={filterText}
-              filteringPlaceholder="Find hyperspaces"
+              filteringPlaceholder="Find a group"
               onChange={({ detail }) => { setFilterText(detail.filteringText); setCurrentPage(1); }}
             />
             <Toggle
               checked={showMyHyperspaces}
               onChange={({ detail }) => { setShowMyHyperspaces(detail.checked); setCurrentPage(1); }}
             >
-              My hyperspaces
+              Only mine
             </Toggle>
           </SpaceBetween>
         }
@@ -208,7 +208,7 @@ export default function Hyperspaces() {
           },
           {
             id: "spaces",
-            header: "Spaces",
+            header: "Repositories",
             cell: (item) => {
               const missing = new Set(item.missing_space_ids ?? []);
               const inaccessible = new Set(item.inaccessible_space_ids ?? []);
@@ -240,7 +240,7 @@ export default function Hyperspaces() {
           },
           {
             id: "count",
-            header: "# Spaces",
+            header: "How many",
             cell: (item) => item.space_ids.length,
           },
           {
@@ -255,7 +255,7 @@ export default function Hyperspaces() {
       <Modal
         visible={deleteVisible}
         onDismiss={() => setDeleteVisible(false)}
-        header="Delete hyperspaces"
+        header="Delete groups"
         footer={
           <Box float="right">
             <SpaceBetween direction="horizontal" size="xs">
@@ -267,7 +267,7 @@ export default function Hyperspaces() {
           </Box>
         }
       >
-        Delete {selectedItems.length} hyperspace(s)? This only removes the grouping — individual spaces are not affected.
+        Delete {selectedItems.length} group{selectedItems.length === 1 ? "" : "s"}? This only removes the grouping. The repositories stay.
         <Box variant="p" padding={{ top: "s" }}>
           {selectedItems.map((hs) => (
             <Box key={hs.hyperspace_id} variant="code">{hs.name} ({hs.hyperspace_id})</Box>

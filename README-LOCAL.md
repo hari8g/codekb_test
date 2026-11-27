@@ -1,7 +1,8 @@
-# CodeKB Local
+# RIAF_v2
 
-A local-only build of [awslabs/codekb](https://github.com/awslabs/codekb) (Apache-2.0,
-forked at commit 9334d00). It runs the same analysis pipeline and the same console on
+RIAF_v2 is a local-only build of [awslabs/codekb](https://github.com/awslabs/codekb) (Apache-2.0,
+forked at commit 9334d00). The console shows the name RIAF_v2; the code, settings (`CODEKB_*`) and data folder keep
+the upstream names. It runs the same analysis pipeline and the same console on
 `http://localhost:8000`, with no AWS account, no Docker and no sign-in.
 
 ## Start it
@@ -29,7 +30,14 @@ no network, rough literal descriptions. That is enough to click through every sc
 
 ## Use a real AI model
 
-Edit `.env` and restart. Stored data stays on your machine; the source code of the
+The quickest way is in the console: **Settings → AI model and API key**. Choose
+Anthropic API or an OpenAI-compatible gateway, paste the key, press **Save**, then **Test
+connection**. It takes effect at once, with no restart. The key is encrypted on this
+machine (`~/.codekb-local/settings/model.json`, sealed with the local master key), is
+never shown again, and is never written to logs. Saved settings override `.env`;
+**Remove saved settings** returns to `.env`.
+
+The same settings can be put in `.env` instead (restart after editing). Stored data stays on your machine; the source code of the
 functions being described is sent to the model you choose.
 
 LiteLLM proxy or any OpenAI-compatible gateway:
@@ -55,6 +63,22 @@ matching unless you also point `CODEKB_EMBEDDING_*` at a gateway. **Settings →
 instance** shows what is active. After changing the embeddings provider or model, delete
 and re-create your spaces.
 
+## Look and feel
+
+The console follows the Bosch web application language: stripe across the top, white
+canvas, square corners, one interaction blue, signal colours for status only, and a
+light and a dark theme (switch in the header; it follows the operating system until you
+choose). The screens are still built from the upstream Cloudscape components, re-themed
+in `frontend/src/theme/bosch.ts` and `bosch.css`, with a new header in
+`frontend/src/components/BoschHeader.tsx`. They are not rebuilt with Bosch's own
+frontend kit.
+
+The official logo, supergraphic and Bosch Sans are not bundled: the stripe is a
+placeholder gradient, no logo is shown, and the font falls back to Arial. Add the
+official files as described in `frontend/public/brand/README.md`, then rebuild the
+console (`cd frontend && npm ci && npm run build`, and copy `build/` to
+`backend/src/static/dist/`, or delete that folder and rerun `scripts/run-local.sh`).
+
 ## What replaces AWS
 
 | Upstream | Local stand-in | Code |
@@ -73,6 +97,20 @@ upstream code. `CODEKB_LOCAL_MODE=false` switches back to the AWS path.
 
 Added for local use: a Git folder on this machine can be a space source; a **Local
 instance** panel on the Settings page.
+
+## Build with RIAF
+
+The **Build with RIAF** page turns a request in plain words into a context pack for a coding agent.
+
+1. **Read the request.** The request is split into parts and each part is scored over eight intents (bug fix, new feature, refactor, explain, tests, configuration, review, other). The result is a set of probabilities, not one label. Scoring uses local word patterns, plus the AI model when one is configured and the patterns are unsure.
+2. **Pick a path.** One clear reading uses its own retrieval policy. Several plausible readings are blended by weight. An even spread is checked against names in the repository; if it is still even, a general pack is compiled and one question is offered.
+3. **Split the budget.** Each intent has a policy: shares of the token budget across the code named, what it calls, what calls it, neighbouring code, existing tests, background and recent history. When the reading is not fully certain the budget is raised 15%.
+4. **Compile the pack.** Anchors come from names in the request and from search. Evidence is gathered along call edges (including probable edges, labelled as such), from test files on disk and from Git history. Items are included as source, or as a summary when source does not fit, or listed as left out. Every item records why it is there, where it came from, its file, lines and content hash.
+5. **Hand it over.** Copy the prompt, call it from an agent over MCP (`compile_context`, `classify_request`), or press **Build with Claude Code**.
+
+**Build with Claude Code** needs the `claude` command on this machine (or `CODEKB_CLAUDE_BIN`) and a space created from a local Git folder or Git URL. It works on a new branch `riaf/...` in a separate folder under the data directory, starting from the indexed commit. Claude Code may read, search, edit and create files there; it is given no shell. The result is committed on that branch. Your checkout is not touched and nothing is pushed. The page shows the files changed, how many of them were in the pack, and the command to review the diff. Set `CODEKB_CLAUDE_CODE_ENABLED=false` to disable it.
+
+Intent, budget and sufficiency decisions are written to the same decision log as the calibrated layer, along with the outcome of each run.
 
 ## Calibrated layer
 
@@ -136,5 +174,6 @@ New: `backend/src/local/`, `backend/src/calibrated/`, `backend/src/api/routes/lo
 `agent/codekb_agent.py` and `vector/overview_common.py`; config loading in
 `core/config.py`; Git URL validation and three calibrated-layer hooks in
 `service/codekb_service.py` and `vector/topdown_summarizer.py`; `api/app.py`;
-console files `Settings.tsx`, `CreateSpace.tsx`, `App.tsx`, `api/client.ts`,
-`index.html`; `test/conftest.py`; `pyproject.toml` (adds numpy, anthropic, openai).
+console files `Settings.tsx`, `CreateSpace.tsx`, `App.tsx`, `main.tsx`, `api/client.ts`,
+`index.html`, plus new `theme/`, `components/BoschHeader.tsx`, `components/ModelSettings.tsx`
+and `backend/src/local/model_settings.py`; `test/conftest.py`; `pyproject.toml` (adds numpy, anthropic, openai).

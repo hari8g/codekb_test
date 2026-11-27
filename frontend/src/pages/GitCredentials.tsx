@@ -287,7 +287,7 @@ export default function GitCredentials() {
   return (
     <SpaceBetween size="l">
       <BreadcrumbGroup
-        items={[{ text: "CodeKB", href: "/" }, { text: "Git credentials", href: "/git-creds" }]}
+        items={[{ text: "RIAF_v2", href: "/" }, { text: "Git access", href: "/git-creds" }]}
         onFollow={(e) => { e.preventDefault(); navigate(e.detail.href); }}
       />
 
@@ -300,9 +300,9 @@ export default function GitCredentials() {
             </Button>
           ) : undefined
         }
-        description="Connect a personal access token to analyze private repositories. Tokens are stored encrypted and never shown again. Public repositories work without a connection. Changes to your access in git can take up to 4 hours to show up in CodeKB."
+        description="Connect a personal access token to analyze private repositories. Tokens are stored encrypted and never shown again. Public repositories work without a connection. Changes to your access in git can take up to 4 hours to show up in RIAF_v2."
       >
-        Git credentials
+        Git access
       </Header>
 
       {loading ? (

@@ -118,8 +118,8 @@ export default function GlobalSearch() {
     <SpaceBetween size="l">
       <BreadcrumbGroup
         items={[
-          { text: "CodeKB", href: "/" },
-          { text: "Global search", href: "/search" },
+          { text: "RIAF_v2", href: "/" },
+          { text: "Search", href: "/search" },
         ]}
         onFollow={(e) => { e.preventDefault(); navigate(e.detail.href); }}
       />
@@ -127,9 +127,9 @@ export default function GlobalSearch() {
 
       <Header
         variant="h1"
-        description="Search across component descriptions in all or selected spaces"
+        description="Describe what you are looking for. Search looks through the code that has been read, in every repository or only the ones you pick."
       >
-        Global semantic search
+        Search the code
       </Header>
 
       <Container>
